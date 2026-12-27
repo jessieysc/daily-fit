@@ -67,6 +67,7 @@ small{font-size:14px;color:var(--soft)}
 #two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px}
 #two h3{margin:0 0 4px;font-size:20px;font-weight:900}#two ul{list-style:none;margin:0 0 14px;padding:0}
 #two li{border-bottom:1.5px solid var(--line);padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;font-weight:700}#two li small{grid-column:1/-1;font-weight:400}
+#mv .kg{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}#mv .kg input{width:84px;min-height:44px;padding:8px 10px;text-align:center;font-weight:700}#mv .kg small{flex:1}
 #eat li{grid-template-columns:64px minmax(0,1fr)!important}#eat li span{font-weight:400}
 #road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#road div{border-top:8px solid var(--line);padding-top:8px;font-size:14px;line-height:1.4}#road .now{border-color:var(--red)}#road b{display:block;font-size:26px}
 #two .row button{flex:1 1 auto}
@@ -82,7 +83,7 @@ small{font-size:14px;color:var(--soft)}
 </div>
 <small id="pMsg" role="status"></small>
 <div id="road"></div>
-<p><small>重量這樣選：做到最後 2 下有點吃力，但姿勢不會跑掉。深蹲、RDL、腿推、臀推、保加利亞分腿蹲每組休息 2 分鐘，其他動作 60–90 秒。所有組數都能輕鬆做完，下次再加最小的一級。沒用過的器材，第一次請現場教練幫你調位置。Zone 2 心率可用（220 − 年齡）的 60–70% 估算，每個人有落差，以講話測試為準。</small></p>
+<p><small>每個動作下面可以記今天用的重量，會自動儲存，下次會顯示上次用多重。重量這樣選：做到最後 2 下有點吃力，但姿勢不會跑掉。深蹲、RDL、腿推、臀推、保加利亞分腿蹲每組休息 2 分鐘，其他動作 60–90 秒。所有組數都能輕鬆做完，下次再加最小的一級。沒用過的器材，第一次請現場教練幫你調位置。Zone 2 心率可用（220 − 年齡）的 60–70% 估算，每個人有落差，以講話測試為準。</small></p>
 <p><small>菜單份量以一天約 1,600 大卡估算，每個人的需要不同。一天吃三次，所以點心也要好好吃，不要省掉。飯量以一般飯碗為準，一掌是不含手指的手掌大小。餓了就加青菜、蛋或豆腐，不要跳餐。如果 7 日平均連續兩週每週掉超過 1 公斤，每餐多加半碗飯。運動時胸痛、頭暈或關節刺痛請停下來。之後如果懷孕、生病或開始服藥，先停下來問過醫師。</small></p>
 </section>
 
@@ -359,18 +360,28 @@ const MN=[
 ['潛艇堡（雞胸、多蔬菜、少醬）、無糖茶、小番茄 1 碗','蘿蔔糕 2 片加蛋、無糖豆漿 1 杯','鮮魚味噌湯、烤雞肉串 2 串、飯八分滿、青菜 1 碗'],
 ['滷排骨便當、飯八分滿、青菜 2 份','全麥吐司 2 片夾起司蛋、無糖拿鐵、芭樂半顆','雞肉蔬菜咖哩（多菜少醬）、飯八分滿'],
 ['乾麵小碗、滷蛋、豆干、燙青菜 2 份','優格 1 碗、燕麥、木瓜 1 碗、茶葉蛋 1 顆','清炒蝦仁、毛豆 1 份、飯八分滿、青菜 1 碗']];
-let pd=today()<P0?P0:today(),pl={},plBusy=false;
+let pd=today()<P0?P0:today(),pl={},plQ=Promise.resolve(),kgAt='',weekH='';const NOKG=['up','z1','z2','st','re'];
 const wkOf=d=>Math.max(0,Math.floor((dn(d)-dn(P0))/7)),phOf=d=>Math.min(2,Math.floor(wkOf(d)/4)),dow=d=>(D(d).getDay()+6)%7,menu=d=>MN[(((dn(d)-dn(P0)+(pl[d]?.menu||0))%14)+14)%14];
 const mile=i=>{const a=wd()[0]?.weight;return a&&goal&&goal<a?(a-(a-goal)*i/3).toFixed(1):'–'};
 function plan(){const w=wkOf(pd),ph=phOf(pd),W=dayOf(dow(pd)),m=add(pd,-dow(pd)),ok=!!pl[pd]?.move,isT=pd===today();
 $('pT').textContent=isT?'今天的計畫':nice(pd)+' 的計畫';$('pS').textContent=w<12?`第 ${w+1} 週，共 12 週。${nice(pd)}`:`12 週計畫已走完，繼續第三階段的份量維持。`;
-$('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=add(m,i),x=D(d);return `<button data-d="${d}" class="${pl[d]?.move?'ok':''}" aria-pressed="${d===pd}" aria-label="${nice(d)}${esc(dayOf(i).title)}${pl[d]?.move?'，已完成':''}"><b>${WD[i]}</b>${pl[d]?.move?'完成':x.getMonth()+1+'/'+x.getDate()}</button>`}).join('');
-$('mvT').textContent=W.title;$('mv').innerHTML=W.items.map(x=>show(x,ph)).map(e=>`<li>${esc(e[0])}<span>${esc(e[1])}</span>${e[2]?`<small>${e[2]}</small>`:''}</li>`).join('');
+const wh=[0,1,2,3,4,5,6].map(i=>{const d=add(m,i),x=D(d);return `<button data-d="${d}" class="${pl[d]?.move?'ok':''}" aria-pressed="${d===pd}" aria-label="${nice(d)}${esc(dayOf(i).title)}${pl[d]?.move?'，已完成':''}"><b>${WD[i]}</b>${pl[d]?.move?'完成':x.getMonth()+1+'/'+x.getDate()}</button>`}).join('');if(wh!==weekH)$('week').innerHTML=weekH=wh;
+$('mvT').textContent=W.title;const f=document.activeElement;if(!(kgAt===pd&&f?.dataset?.kg&&$('mv').contains(f))){kgAt=pd;$('mv').innerHTML=W.items.map((x,n)=>{const e=show(x,ph);return `<li>${esc(e[0])}<span>${esc(e[1])}</span>${e[2]?`<small>${e[2]}</small>`:''}${NOKG.includes(x.k)||!e[0].trim()?'':kgRow(e[0].trim(),x.k==='pu',n)}</li>`}).join('')}
 $('mvB').textContent=ok?'已完成，按一下取消':'運動完成';$('mvB').disabled=pd>today();if(pd>today())$('mvB').textContent='當天才能打勾';
 $('mn').innerHTML=menu(pd).map((x,i)=>`<li>${['午餐','點心','晚餐'][i]}<span>${x}</span></li>`).join('');$('use').hidden=!isT;
 $('road').innerHTML=ST.map((x,i)=>`<div class="${i===ph&&w<12?'now':''}"><b class="n">${mile(x[0])}</b>${x[1]}<br>${nice(add(P0,27+28*i))}前</div>`).join('')}
-async function setPl(v,t){if(!db)return $('pMsg').textContent='還沒連上儲存空間，請稍等幾秒再按。';if(plBusy)return;plBusy=true;const d=pd,n={menu:0,move:false,...pl[d],...v,date:d};try{await db.doc('plan/'+d).set(n);pl[d]=n;plan();$('pMsg').textContent=t}catch(e){$('pMsg').textContent='沒有存成功，請再按一次。'}plBusy=false}
-$('week').onclick=e=>{const b=e.target.closest('button');if(b&&ed){$('edM').textContent='先儲存或取消，再換別天。';$('edM').scrollIntoView({block:'center'});return}if(b){pd=b.dataset.d;$('pMsg').textContent='';plan();$('week').querySelector('[aria-pressed=true]').focus()}};
+function putPl(d,make,t){if(!db)return $('pMsg').textContent='還沒連上儲存空間，請稍等幾秒再按。';
+plQ=plQ.then(async()=>{const o={menu:0,move:false,...pl[d]},n={...o,...make(o),date:d};try{await db.doc('plan/'+d).set(n);pl[d]=n;plan();$('pMsg').textContent=t}catch(e){$('pMsg').textContent='沒有存成功，請再試一次。'}})}
+const setPl=(v,t)=>putPl(pd,()=>v,t);
+function kgRow(name,assist,n){const v=pl[pd]?.kg?.[name],h=Object.keys(pl).filter(d=>d<pd&&pl[d].kg?.[name]!=null).sort(),l=h[h.length-1],best=Math.max(...h.map(d=>+pl[d].kg[name]));
+return `<div class="kg"><label for="kg${n}">${assist?'輔助重量':'重量'}</label><input id="kg${n}" data-kg="${esc(name)}" inputmode="decimal" autocomplete="off" placeholder="${l?esc(pl[l].kg[name]):'–'}" value="${esc(v??'')}" ${pd>today()?'disabled':''}>kg<small>${l?`上次 ${esc(pl[l].kg[name])} kg（${nice(l).split('（')[0]}）${!assist&&best>+pl[l].kg[name]?`，最重 ${best} kg`:''}`:'還沒有上次的紀錄'}</small></div>`}
+const kgWait={};
+function kgSave(i){const name=i.dataset.kg,d=kgAt,s=i.value.trim(),k=d+name;clearTimeout(kgWait[k]);delete kgWait[k];const v=s?kg(s):null;if(s&&!(v>=0&&v<=500))return $('pMsg').textContent='重量請填 0 到 500 之間的數字。';
+if((pl[d]?.kg?.[name]??null)===v)return;putPl(d,o=>{const g={...o.kg};if(v===null)delete g[name];else g[name]=v;return {kg:g}},v===null?`已清除${name}的重量。`:`${name} ${v} kg 已記下。`)}
+$('mv').addEventListener('input',e=>{const i=e.target;if(!i.dataset.kg)return;const k=kgAt+i.dataset.kg;clearTimeout(kgWait[k]);kgWait[k]=setTimeout(()=>{if(i.isConnected)kgSave(i)},700)});
+$('mv').addEventListener('change',e=>{if(e.target.dataset.kg)kgSave(e.target)});
+$('mv').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.kg)e.target.blur()});
+$('week').onclick=e=>{const b=e.target.closest('button');if(b&&ed){$('edM').textContent='先儲存或取消，再換別天。';$('edM').scrollIntoView({block:'center'});return}if(b){for(const i of $('mv').querySelectorAll('input'))if(i.value!==i.defaultValue)kgSave(i);pd=b.dataset.d;$('pMsg').textContent='';plan();$('week').querySelector('[aria-pressed=true]').focus()}};
 $('mvB').onclick=()=>{const v=!pl[pd]?.move;setPl({move:v},v?'做完了，今天的運動算你的。':'已取消。')};
 $('swap').onclick=()=>setPl({menu:((pl[pd]?.menu||0)+1)%14},'換好了。');
 $('use').onclick=()=>{if(cur!==today()){if(dirty){$('log').scrollIntoView();return say('目前這一天還沒儲存，先儲存再填今天的。')}go(today())}menu(today()).forEach((x,i)=>{const t=$(M[i][0]);if(!t.value.trim())t.value=x});mark();$('log').scrollIntoView();say('菜單填好了。改成你實際吃的，再按儲存。')};
@@ -379,7 +390,7 @@ function edit(){const on=!!ed;$('ed').hidden=!on;$('mv').hidden=$('mvT').hidden=
 $('ed').innerHTML=`<h3>編輯星期${WD[ed.i]}的課表</h3><small>儲存後，每週${WD[ed.i]}都會照這份走。沒改過的組數會照 12 週計畫自動增加；自己改過的就固定不變。</small><label for="edT">這天的名稱<input id="edT" maxlength="20" value="${esc(ed.title)}"></label>`
 +ed.items.map((x,n)=>{const e=show(x,EP());return `<div class="it"><input id="en${n}" data-n="${n}" data-f="n" maxlength="30" aria-label="第 ${n+1} 個動作名稱" placeholder="動作名稱" value="${esc(e[0])}"><input id="ea${n}" data-n="${n}" data-f="a" maxlength="30" aria-label="第 ${n+1} 個動作的次數與組數" placeholder="例：10 下 × 3 組" value="${esc(e[1])}"><button data-up="${n}" aria-label="往上移" ${n?'':'disabled'}>↑</button><button data-dn="${n}" aria-label="往下移" ${n<ed.items.length-1?'':'disabled'}>↓</button><span></span><button data-x="${n}">刪除</button></div>`}).join('')
 +`<label for="edA">加入動作<select id="edA"><option value="">選一個動作…</option><option value="*">自己輸入</option>${Object.keys(E).map(k=>`<option value="${k}">${E[k][0]}</option>`).join('')}</select></label><label for="edW">和另一天對調<select id="edW"><option value="">不對調</option>${DEF.map((_,i)=>i===ed.i?'':`<option value="${i}">星期${WD[i]}：${esc(dayOf(i).title)}</option>`).join('')}</select></label><div class="row"><button id="edX">取消</button><button id="edR">恢復原本課表</button><button class="go" id="edS">儲存課表</button></div><small id="edM" role="status"></small>`}
-$('edB').onclick=()=>{const i=dow(pd),d=dayOf(i);ed={i,title:d.title,items:d.items.map(x=>({...x}))};edit();snap()};
+$('edB').onclick=()=>{for(const i of $('mv').querySelectorAll('input'))if(i.value!==i.defaultValue)kgSave(i);const i=dow(pd),d=dayOf(i);ed={i,title:d.title,items:d.items.map(x=>({...x}))};edit();snap()};
 async function putRt(v,t){if(!db||!rtOk)return $('edM').textContent='還沒連上儲存空間，請稍等幾秒再按。';const n={...rt,...v};$('edS').disabled=true;try{await db.doc('settings/routine').set({days:n});rt=n;ed=null;edit();plan();snap();$('pMsg').textContent=t}catch(e){$('edM').textContent='沒有存成功，請再按一次。';$('edS').disabled=false}}
 let rtOk=false;
 $('ed').addEventListener('input',e=>{const t=e.target;if(t.id==='edT')ed.title=t.value;else if(t.dataset.f){const n=+t.dataset.n,x=ed.items[n],v=t.value;if(t.dataset.f==='a'){if(E[x.k]&&(!v.trim()||v===E[x.k][1][EP()]))delete x.a;else x.a=v}else{const k=Object.keys(E).find(k=>E[k][0]===v.trim()),a=$('ea'+n).value;ed.items[n]=k?(a&&a!==E[k][1][EP()]?{k,a}:{k}):{n:v,a}}}snap()});
